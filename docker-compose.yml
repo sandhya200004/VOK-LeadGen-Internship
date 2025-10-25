@@ -1,0 +1,134 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  db:
+    image: postgres:14-alpine
+    container_name: vok_leadgen_db
+    environment:
+      POSTGRES_USER: vok_user
+      POSTGRES_PASSWORD: vok_password
+      POSTGRES_DB: vok_leadgen
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - vok_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vok_user"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis
+  redis:
+    image: redis:7-alpine
+    container_name: vok_leadgen_redis
+    ports:
+      - "6379:6379"
+    networks:
+      - vok_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Backend API
+  backend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+    container_name: vok_leadgen_backend
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    volumes:
+      - ./app:/app/app
+      - ./config:/app/config
+      - ./requirements.txt:/app/requirements.txt
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - vok_network
+    environment:
+      - DATABASE_URL=postgresql://vok_user:vok_password@db:5432/vok_leadgen
+      - REDIS_URL=redis://redis:6379/0
+    env_file:
+      - .env
+
+  # Celery Worker
+  celery_worker:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+    container_name: vok_leadgen_celery_worker
+    command: celery -A app.tasks.celery_app worker --loglevel=info
+    volumes:
+      - ./app:/app/app
+      - ./config:/app/config
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - vok_network
+    environment:
+      - DATABASE_URL=postgresql://vok_user:vok_password@db:5432/vok_leadgen
+      - REDIS_URL=redis://redis:6379/0
+    env_file:
+      - .env
+
+  # Celery Beat (Scheduler)
+  celery_beat:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+    container_name: vok_leadgen_celery_beat
+    command: celery -A app.tasks.celery_app beat --loglevel=info
+    volumes:
+      - ./app:/app/app
+      - ./config:/app/config
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - vok_network
+    environment:
+      - DATABASE_URL=postgresql://vok_user:vok_password@db:5432/vok_leadgen
+      - REDIS_URL=redis://redis:6379/0
+    env_file:
+      - .env
+
+  # Frontend (Next.js)
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: ../docker/Dockerfile.frontend
+    container_name: vok_leadgen_frontend
+    command: npm run dev
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8000
+    depends_on:
+      - backend
+    networks:
+      - vok_network
+
+volumes:
+  postgres_data:
+
+networks:
+  vok_network:
+    driver: bridge
