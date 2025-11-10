@@ -34,7 +34,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Search, Edit, Trash2, Mail, ExternalLink, Download, Phone, Filter, X, Calendar, User, Clock, Grid3x3, List, Building2, MapPin, Briefcase, Star, ChevronRight } from 'lucide-react';
+import { Plus, Search, Edit, Trash2, Mail, ExternalLink, Download, Phone, Filter, X, Calendar, User, Clock, Grid3x3, List, Building2, MapPin, Briefcase, Star, ChevronRight, FileSpreadsheet } from 'lucide-react';
 import { toast } from 'sonner';
 import { AppLayout } from '@/components/layout/app-layout';
 
@@ -54,6 +54,7 @@ export default function LeadsPage() {
   const [editingLead, setEditingLead] = useState<Lead | null>(null);
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [isExportingSheets, setIsExportingSheets] = useState(false);
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards'); // Default to cards view
 
   // Quick date filter presets
@@ -239,6 +240,78 @@ export default function LeadsPage() {
     }
   };
 
+  // Google Sheets Export Function - Exports directly to Google Sheets
+  const exportToGoogleSheets = async () => {
+    setIsExportingSheets(true);
+    
+    try {
+      // Build filter params
+      const baseParams: any = {};
+      if (searchQuery) baseParams.search = searchQuery;
+      if (sourceFilter !== 'all') baseParams.source = sourceFilter;
+      if (statusFilter !== 'all') baseParams.status = statusFilter;
+      if (cityFilter) baseParams.city = cityFilter;
+      if (dateFrom) baseParams.date_from = dateFrom;
+      if (dateTo) baseParams.date_to = dateTo;
+      
+      if (emailFilter === 'with-email') baseParams.has_email = true;
+      if (emailFilter === 'without-email') baseParams.has_email = false;
+      
+      if (confidenceFilter !== 'all' && emailFilter !== 'without-email') {
+        baseParams.confidence = confidenceFilter;
+      }
+      
+      console.log('📊 Exporting leads to Google Sheets with filters:', baseParams);
+      
+      // Call backend endpoint
+      const token = localStorage.getItem('token');
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/leads/export/google-sheets`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(baseParams)
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || 'Failed to export to Google Sheets');
+      }
+      
+      const result = await response.json();
+      
+      toast.success(
+        <div>
+          <div className="font-semibold">✅ Exported to Google Sheets!</div>
+          <div className="text-sm mt-1">{result.rows_exported} leads exported</div>
+          <a 
+            href={result.spreadsheet_url} 
+            target="_blank" 
+            rel="noopener noreferrer"
+            className="text-blue-600 hover:underline text-sm mt-1 block"
+          >
+            Open in Google Sheets →
+          </a>
+        </div>,
+        { duration: 10000 }
+      );
+      
+      // Also open the sheet in a new tab
+      window.open(result.spreadsheet_url, '_blank');
+      
+    } catch (error: any) {
+      console.error('Google Sheets export error:', error);
+      if (error.message.includes('not configured')) {
+        toast.error('Google Sheets export is not configured. Please contact your administrator.');
+      } else {
+        toast.error(`Failed to export to Google Sheets: ${error.message || 'Unknown error'}`);
+      }
+    } finally {
+      setIsExportingSheets(false);
+    }
+  };
+
   // Check authentication
   useEffect(() => {
     if (!user) {
@@ -407,6 +480,24 @@ export default function LeadsPage() {
             <p className="text-slate-600 mt-1">Professional CRM with advanced filtering and analytics</p>
           </div>
           <div className="flex gap-3">
+            <Button 
+              onClick={exportToGoogleSheets} 
+              variant="default" 
+              className="gap-2 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700"
+              disabled={isExportingSheets || !leadsData?.total}
+            >
+              {isExportingSheets ? (
+                <>
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                  Exporting to Sheets...
+                </>
+              ) : (
+                <>
+                  <FileSpreadsheet size={18} />
+                  Export to Google Sheets
+                </>
+              )}
+            </Button>
             <Button 
               onClick={exportToCSV} 
               variant="outline" 

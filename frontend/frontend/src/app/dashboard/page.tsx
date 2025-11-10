@@ -33,6 +33,7 @@ import {
   Zap,
   Clock,
   Filter,
+  Activity,
 } from 'lucide-react';
 import { AppLayout } from '@/components/layout/app-layout';
 
@@ -125,46 +126,68 @@ export default function DashboardPage() {
     }
   }, [isAuthenticated, initialize, router]);
 
-  // Fetch dashboard stats
-  const { data: leadsData } = useQuery({
-    queryKey: ['leads', 'summary'],
-    queryFn: () => leadsAPI.getLeads({ limit: 1 }),
+  // Fetch real-time comprehensive dashboard stats (auto-refresh every 5 seconds)
+  const { data: dashboardStats, isLoading } = useQuery({
+    queryKey: ['dashboard', 'stats'],
+    queryFn: async () => {
+      const token = localStorage.getItem('token');
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/leads/stats/dashboard`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+      if (!response.ok) throw new Error('Failed to fetch dashboard stats');
+      return response.json();
+    },
     enabled: isAuthenticated,
-  });
-
-  const { data: scrapingData } = useQuery({
-    queryKey: ['scraping', 'summary'],
-    queryFn: () => scrapingAPI.getJobs({ limit: 1 }),
-    enabled: isAuthenticated,
-  });
-
-  const { data: enrichmentStats } = useQuery({
-    queryKey: ['enrichment', 'stats'],
-    queryFn: () => enrichmentAPI.getStats(),
-    enabled: isAuthenticated,
-    refetchInterval: 5000,
+    refetchInterval: 5000, // Refresh every 5 seconds for real-time updates
   });
 
   // Update chart data when stats change
   useEffect(() => {
-    if (leadsData && enrichmentStats) {
-      const total = leadsData.total || 0;
-      const enriched = enrichmentStats.total_enriched || 0;
+    if (dashboardStats?.leads) {
+      const total = dashboardStats.leads.total || 0;
+      const enriched = dashboardStats.leads.with_email || 0;
       
       setPerformanceData(generatePerformanceData(total, enriched));
-      setSourceData(generateSourceData(total));
-      setStatusData(generateStatusData(total));
+      
+      // Convert source data from object to array for charts
+      const sourceArray = Object.entries(dashboardStats.leads.by_source || {}).map(([name, value]) => ({
+        name,
+        value: value as number,
+        color: COLORS[Object.keys(dashboardStats.leads.by_source || {}).indexOf(name) % COLORS.length]
+      }));
+      setSourceData(sourceArray);
+      
+      // Convert status data
+      const statusArray = Object.entries(dashboardStats.leads.by_status || {}).map(([name, value]) => ({
+        name,
+        value: value as number,
+        color: COLORS[Object.keys(dashboardStats.leads.by_status || {}).indexOf(name) % COLORS.length]
+      }));
+      setStatusData(statusArray);
     }
-  }, [leadsData, enrichmentStats]);
+  }, [dashboardStats]);
 
-  if (!isAuthenticated) {
-    return <div className="flex min-h-screen items-center justify-center">Loading...</div>;
+  if (!isAuthenticated || isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+          <p className="text-slate-600">Loading your personalized dashboard...</p>
+        </div>
+      </div>
+    );
   }
 
-  const totalLeads = leadsData?.total || 0;
-  const enrichedLeads = enrichmentStats?.total_enriched || 0;
-  const successRate = enrichmentStats?.success_rate || 0;
-  const highConfidence = enrichmentStats?.high_confidence || 0;
+  const leads = dashboardStats?.leads || {};
+  const scraping = dashboardStats?.scraping || {};
+  const enrichment = dashboardStats?.enrichment || {};
+  
+  const totalLeads = leads.total || 0;
+  const enrichedLeads = leads.with_email || 0;
+  const emailRate = leads.email_rate || 0;
+  const growthRate = leads.growth_rate || 0;
 
   return (
     <AppLayout activeRoute="/dashboard">
@@ -176,8 +199,9 @@ export default function DashboardPage() {
               <h1 className="text-4xl font-bold bg-gradient-to-r from-slate-900 via-blue-900 to-purple-900 bg-clip-text text-transparent">
                 Welcome back, <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">{user?.name}</span>
               </h1>
-              <p className="text-slate-600 mt-2">
-                Here's what's happening with your leads today
+              <p className="text-slate-600 mt-2 flex items-center gap-2">
+                <Activity size={16} className="text-green-500 animate-pulse" />
+                Live metrics • Your personal dashboard • Last updated: {new Date(dashboardStats?.timestamp || Date.now()).toLocaleTimeString()}
               </p>
             </div>
             <Button className="gap-2 bg-gradient-to-r from-blue-600 via-blue-700 to-purple-600 hover:from-blue-700 hover:via-blue-800 hover:to-purple-700 shadow-xl shadow-blue-500/30 transition-all duration-200">
@@ -192,31 +216,31 @@ export default function DashboardPage() {
           <StatCard
             title="Total Leads"
             value={totalLeads}
-            subtitle={`${totalLeads > 0 ? 'Active in database' : 'No leads yet'}`}
+            subtitle={`${leads.today || 0} added today • ${leads.last_7_days || 0} this week`}
             icon={<Users size={24} />}
-            trend={12}
+            trend={growthRate}
             color="from-blue-500 via-blue-600 to-purple-600"
           />
           <StatCard
             title="Emails Enriched"
             value={enrichedLeads}
-            subtitle={`${enrichedLeads} with verified emails`}
+            subtitle={`${emailRate.toFixed(1)}% enrichment rate`}
             icon={<Mail size={24} />}
-            trend={8}
+            trend={emailRate > 50 ? 8 : -3}
             color="from-green-500 via-emerald-600 to-teal-600"
           />
           <StatCard
-            title="Success Rate"
-            value={`${successRate.toFixed(1)}%`}
-            subtitle="Enrichment success rate"
+            title="Scraping Jobs"
+            value={scraping.total_jobs || 0}
+            subtitle={`${scraping.completed_jobs || 0} completed • ${scraping.success_rate || 0}% success`}
             icon={<CheckCircle2 size={24} />}
-            trend={5}
+            trend={(scraping.success_rate || 0) > 70 ? 5 : -5}
             color="from-purple-500 via-purple-600 to-indigo-600"
           />
           <StatCard
-            title="High Confidence"
-            value={highConfidence}
-            subtitle="High quality matches"
+            title="Avg Per Job"
+            value={(scraping.avg_per_job || 0).toFixed(0)}
+            subtitle={`${scraping.total_scraped || 0} total leads scraped`}
             icon={<Target size={24} />}
             trend={15}
             color="from-orange-500 via-amber-600 to-yellow-600"

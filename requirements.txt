@@ -42,6 +42,12 @@ pytz==2023.3
 pandas==2.1.3
 openpyxl==3.1.2
 
+# Google Sheets Integration
+google-auth==2.25.2
+google-auth-oauthlib==1.2.0
+google-auth-httplib2==0.2.0
+google-api-python-client==2.110.0
+
 # Validation and Parsing
 validators==0.22.0
 phonenumbers==8.13.26
