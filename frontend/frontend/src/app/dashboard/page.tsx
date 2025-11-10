@@ -173,14 +173,14 @@ export default function DashboardPage() {
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-4xl font-bold text-slate-900">
-                Welcome back, <span className="text-blue-600">{user?.name}</span>
+              <h1 className="text-4xl font-bold bg-gradient-to-r from-slate-900 via-blue-900 to-purple-900 bg-clip-text text-transparent">
+                Welcome back, <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">{user?.name}</span>
               </h1>
               <p className="text-slate-600 mt-2">
                 Here's what's happening with your leads today
               </p>
             </div>
-            <Button className="gap-2 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 shadow-lg">
+            <Button className="gap-2 bg-gradient-to-r from-blue-600 via-blue-700 to-purple-600 hover:from-blue-700 hover:via-blue-800 hover:to-purple-700 shadow-xl shadow-blue-500/30 transition-all duration-200">
               <Zap size={18} />
               Generate Report
             </Button>
@@ -195,7 +195,7 @@ export default function DashboardPage() {
             subtitle={`${totalLeads > 0 ? 'Active in database' : 'No leads yet'}`}
             icon={<Users size={24} />}
             trend={12}
-            color="from-blue-500 to-blue-600"
+            color="from-blue-500 via-blue-600 to-purple-600"
           />
           <StatCard
             title="Emails Enriched"
@@ -203,7 +203,7 @@ export default function DashboardPage() {
             subtitle={`${enrichedLeads} with verified emails`}
             icon={<Mail size={24} />}
             trend={8}
-            color="from-green-500 to-green-600"
+            color="from-green-500 via-emerald-600 to-teal-600"
           />
           <StatCard
             title="Success Rate"
@@ -211,7 +211,7 @@ export default function DashboardPage() {
             subtitle="Enrichment success rate"
             icon={<CheckCircle2 size={24} />}
             trend={5}
-            color="from-purple-500 to-purple-600"
+            color="from-purple-500 via-purple-600 to-indigo-600"
           />
           <StatCard
             title="High Confidence"
@@ -219,7 +219,7 @@ export default function DashboardPage() {
             subtitle="High quality matches"
             icon={<Target size={24} />}
             trend={15}
-            color="from-orange-500 to-orange-600"
+            color="from-orange-500 via-amber-600 to-yellow-600"
           />
         </div>
 
@@ -354,26 +354,26 @@ export default function DashboardPage() {
 
           {/* Quick Actions & Insights */}
           <div className="space-y-6">
-            <Card className="p-6 bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200">
+            <Card className="p-6 bg-gradient-to-br from-blue-50 via-blue-100 to-purple-100 border-blue-200 shadow-lg">
               <h2 className="text-lg font-bold text-slate-900 mb-4">Quick Actions</h2>
               <div className="space-y-3">
                 <Button
                   onClick={() => router.push('/leads')}
-                  className="w-full justify-start gap-2 bg-white text-slate-900 hover:bg-slate-50 border border-slate-200"
+                  className="w-full justify-start gap-2 bg-white text-slate-900 hover:bg-slate-50 border border-slate-200 shadow-sm hover:shadow-md transition-all"
                 >
                   <Users size={18} />
                   View All Leads
                 </Button>
                 <Button
                   onClick={() => router.push('/enrichment')}
-                  className="w-full justify-start gap-2 bg-white text-slate-900 hover:bg-slate-50 border border-slate-200"
+                  className="w-full justify-start gap-2 bg-white text-slate-900 hover:bg-slate-50 border border-slate-200 shadow-sm hover:shadow-md transition-all"
                 >
                   <Mail size={18} />
                   Enrich Emails
                 </Button>
                 <Button
                   onClick={() => router.push('/scraping')}
-                  className="w-full justify-start gap-2 bg-white text-slate-900 hover:bg-slate-50 border border-slate-200"
+                  className="w-full justify-start gap-2 bg-white text-slate-900 hover:bg-slate-50 border border-slate-200 shadow-sm hover:shadow-md transition-all"
                 >
                   <TrendingUp size={18} />
                   Start Scraping
@@ -381,15 +381,15 @@ export default function DashboardPage() {
               </div>
             </Card>
 
-            <Card className="p-6 border-orange-200 bg-gradient-to-br from-orange-50 to-orange-100">
+            <Card className="p-6 border-purple-200 bg-gradient-to-br from-purple-50 via-purple-100 to-pink-100 shadow-lg">
               <h2 className="text-lg font-bold text-slate-900 mb-4">💡 Pro Tips</h2>
               <ul className="space-y-2 text-sm text-slate-700">
                 <li className="flex gap-2">
-                  <Clock size={16} className="flex-shrink-0 text-orange-600 mt-0.5" />
+                  <Clock size={16} className="flex-shrink-0 text-purple-600 mt-0.5" />
                   <span>Enrichment runs faster at off-peak hours</span>
                 </li>
                 <li className="flex gap-2">
-                  <Target size={16} className="flex-shrink-0 text-orange-600 mt-0.5" />
+                  <Target size={16} className="flex-shrink-0 text-purple-600 mt-0.5" />
                   <span>Filter by confidence for better results</span>
                 </li>
               </ul>

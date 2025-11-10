@@ -63,7 +63,7 @@ class EmailProvider(str, enum.Enum):
 
 
 class Lead(Base):
-    """Lead model representing potential clients."""
+    """Lead model representing potential clients with CRM features."""
     
     __tablename__ = "leads"
     
@@ -88,11 +88,24 @@ class Lead(Base):
     )
     tags = Column(ARRAY(String), default=[])
     notes = Column(Text)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    
+    # CRM Enhancement Fields
+    assigned_to = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
+    created_by = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)  # Track who created the lead
+    lead_score = Column(Integer, default=0)  # 0-100 score
+    deal_value = Column(Integer, nullable=True)  # Potential deal value
+    last_contact_date = Column(DateTime, nullable=True, index=True)
+    next_followup_date = Column(DateTime, nullable=True, index=True)
+    enrichment_attempts = Column(Integer, default=0)
+    last_enriched_at = Column(DateTime, nullable=True)
+    
+    created_at = Column(DateTime, default=datetime.utcnow, index=True)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
     # Relationships
     email_logs = relationship("EmailLog", back_populates="lead", cascade="all, delete-orphan")
+    assigned_user = relationship("User", foreign_keys=[assigned_to])
+    creator = relationship("User", foreign_keys=[created_by])
     
     def __repr__(self):
         return f"<Lead(id={self.id}, company={self.company_name}, status={self.outreach_status})>"

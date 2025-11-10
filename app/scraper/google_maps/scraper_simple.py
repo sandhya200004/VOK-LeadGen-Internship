@@ -76,10 +76,10 @@ class GoogleMapsScraperSimple:
                 })
             
             self.db.commit()
-            print(f"✅ All {len(self.results)} leads saved successfully!")
+            print(f"All {len(self.results)} leads saved successfully!")
             
         except Exception as e:
-            print(f"❌ Error saving results: {str(e)}")
+            print(f"Error saving results: {str(e)}")
             self.db.rollback()
             raise
     
@@ -123,7 +123,7 @@ class GoogleMapsScraperSimple:
             else:
                 url = website
             
-            print(f"   🔍 Searching for email in website: {url}")
+            print(f"Searching for email in website: {url}")
             
             # Fetch website content with timeout
             response = requests.get(
@@ -154,20 +154,20 @@ class GoogleMapsScraperSimple:
                         for keyword in priority_keywords:
                             for email in filtered_emails:
                                 if keyword in email.lower():
-                                    print(f"   ✉️ Found email: {email}")
+                                    print(f"Found email: {email}")
                                     return email
                         
                         # If no priority email, return first one
                         email = filtered_emails[0]
-                        print(f"   ✉️ Found email: {email}")
+                        print(f"Found email: {email}")
                         return email
         
         except requests.Timeout:
-            print(f"   ⏱️ Website timeout")
+            print(f"Website timeout")
         except requests.RequestException as e:
-            print(f"   ⚠️ Could not fetch website: {str(e)}")
+            print(f"Could not fetch website: {str(e)}")
         except Exception as e:
-            print(f"   ❌ Error extracting email: {str(e)}")
+            print(f"Error extracting email: {str(e)}")
         
         return None
     
@@ -227,40 +227,40 @@ class GoogleMapsScraperSimple:
         businesses = []
         
         try:
-            print(f"🔍 Starting scrape: query={query}, location={location}, max={max_results}")
+            print(f"Starting scrape: query={query}, location={location}, max={max_results}")
             
             # Initialize driver
-            print("🌐 Initializing Chrome driver...")
+            print("Initializing Chrome driver...")
             self._init_driver()
             
             # Build search query
             search_query = f"{query} {location}" if location else query
-            print(f"📍 Search query: {search_query}")
+            print(f"Search query: {search_query}")
             
             # Navigate to Google Maps
-            print("🗺️ Navigating to Google Maps...")
+            print("Navigating to Google Maps...")
             self.driver.get("https://www.google.com/maps")
             time.sleep(2)
             
             # Find search box and enter query
-            print("⌨️ Finding search box...")
+            print("Finding search box...")
             search_box = WebDriverWait(self.driver, 10).until(
                 EC.presence_of_element_located((By.ID, "searchboxinput"))
             )
             search_box.send_keys(search_query)
             search_box.send_keys(Keys.ENTER)
-            print("✅ Search submitted!")
-            time.sleep(3)
+            print("Search submitted!")
+            time.sleep(4)
             
             # Wait for results to load
-            print("⏳ Waiting for results...")
+            print("Waiting for results...")
             WebDriverWait(self.driver, 10).until(
                 EC.presence_of_element_located((By.CSS_SELECTOR, 'div[role="feed"]'))
             )
-            print("✅ Results loaded!")
+            print("Results loaded!")
             
             # Scroll to load more results
-            print("📜 Scrolling to load more results...")
+            print("Scrolling to load more results...")
             results_panel = self.driver.find_element(By.CSS_SELECTOR, 'div[role="feed"]')
             for i in range(3):  # Scroll 3 times
                 self.driver.execute_script("arguments[0].scrollTop = arguments[0].scrollHeight", results_panel)
@@ -270,7 +270,7 @@ class GoogleMapsScraperSimple:
             # Get all business links
             business_elements = self.driver.find_elements(By.CSS_SELECTOR, 'div[role="feed"] a[href^="https://www.google.com/maps/place"]')
             
-            print(f"🎯 Found {len(business_elements)} businesses on page")
+            print(f"Found {len(business_elements)} businesses on page")
             
             # Extract data from each business
             for idx, element in enumerate(business_elements[:max_results]):
@@ -278,7 +278,7 @@ class GoogleMapsScraperSimple:
                     break
                 
                 try:
-                    print(f"\n📊 Extracting business {idx+1}/{min(max_results, len(business_elements))}...")
+                    print(f"\n Extracting business {idx+1}/{min(max_results, len(business_elements))}...")
                     
                     # Click on business
                     element.click()
@@ -289,18 +289,18 @@ class GoogleMapsScraperSimple:
                     
                     if business_data:
                         businesses.append(business_data)
-                        print(f"✅ Extracted: {business_data.get('company_name', 'Unknown')}")
+                        print(f"Extracted: {business_data.get('company_name', 'Unknown')}")
                     else:
                         print(f"⚠️ Could not extract data for business {idx+1}")
                     
                 except Exception as e:
-                    print(f"❌ Error extracting business {idx}: {str(e)}")
+                    print(f"Error extracting business {idx}: {str(e)}")
                     continue
             
-            print(f"\n🎉 Scraping complete! Total businesses extracted: {len(businesses)}")
+            print(f"\nScraping complete! Total businesses extracted: {len(businesses)}")
             
         except Exception as e:
-            print(f"❌ Scraping error: {str(e)}")
+            print(f"Scraping error: {str(e)}")
             import traceback
             traceback.print_exc()
             raise
@@ -381,16 +381,16 @@ class GoogleMapsScraperSimple:
             except Exception as e:
                 print(f"Could not find website: {str(e)}")
             
-            print(f"   📍 Name: {company_name}")
-            print(f"   📞 Phone: {phone_public or 'N/A'}")
-            print(f"   🌐 Website: {website or 'N/A'}")
+            print(f"Name: {company_name}")
+            print(f"Phone: {phone_public or 'N/A'}")
+            print(f"Website: {website or 'N/A'}")
             
             # Try to extract email from website
             email_found = None
             if website:
                 email_found = self.extract_email_from_website(website)
             
-            print(f"   ✉️ Email: {email_found or 'N/A'}")
+            print(f"Email: {email_found or 'N/A'}")
             
             return {
                 'company_name': company_name,
@@ -408,7 +408,7 @@ class GoogleMapsScraperSimple:
             }
             
         except Exception as e:
-            print(f"❌ Error extracting details: {str(e)}")
+            print(f" Error extracting details: {str(e)}")
             import traceback
             traceback.print_exc()
             return None

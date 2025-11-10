@@ -86,11 +86,11 @@ export function AppLayout({ children, activeRoute }: AppLayoutProps) {
         {/* Sidebar Header */}
         <div className="flex h-20 items-center justify-between border-b border-slate-200 px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-blue-700">
-              <span className="text-lg font-bold text-white">V</span>
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-purple-600">
+              <span className="text-lg font-bold text-white">TS</span>
             </div>
-            <span className="text-xl font-bold bg-gradient-to-r from-blue-600 to-blue-700 bg-clip-text text-transparent">
-              VOK Partners
+            <span className="text-xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+              Triverse Solutions
             </span>
           </div>
           <button
@@ -161,8 +161,8 @@ export function AppLayout({ children, activeRoute }: AppLayoutProps) {
             >
               <Menu size={24} />
             </button>
-            <h1 className="hidden md:block text-2xl font-bold bg-gradient-to-r from-slate-800 to-slate-600 bg-clip-text text-transparent">
-              VOK LeadGen
+            <h1 className="hidden md:block text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+              Triverse Solutions LeadGen
             </h1>
           </div>
 

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 200">
+  <!-- Background -->
+  <rect width="800" height="200" fill="#f8fafc"/>
+  
+  <!-- Icon symbol -->
+  <g transform="translate(120, 100)">
+    <!-- V shape with gradient -->
+    <defs>
+      <linearGradient id="purpleGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" style="stop-color:#9333ea;stop-opacity:1" />
+        <stop offset="100%" style="stop-color:#6b21a8;stop-opacity:1" />
+      </linearGradient>
+      <linearGradient id="blueGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" style="stop-color:#1e3a8a;stop-opacity:1" />
+        <stop offset="100%" style="stop-color:#1e40af;stop-opacity:1" />
+      </linearGradient>
+    </defs>
+    
+    <!-- V symbol -->
+    <polygon points="-30,-25 -15,0 0,25 -10,25 -22.5,5 -35,25 -45,25" fill="url(#purpleGradient)"/>
+    <polygon points="30,-25 15,0 0,25 10,25 22.5,5 35,25 45,25" fill="url(#purpleGradient)"/>
+    
+    <!-- X/cross elements -->
+    <polygon points="-25,-35 -15,-35 0,-10 15,-35 25,-35 5,-5 25,25 15,25 0,0 -15,25 -25,25 -5,-5" fill="url(#blueGradient)"/>
+  </g>
+  
+  <!-- Text -->
+  <text x="200" y="90" font-family="Arial, sans-serif" font-size="42" font-weight="700" fill="#1e40af">triverse</text>
+  <text x="200" y="130" font-family="Arial, sans-serif" font-size="42" font-weight="300" fill="#9333ea">solutions</text>
+</svg>

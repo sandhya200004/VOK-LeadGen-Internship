@@ -75,8 +75,8 @@ class EmailSettings(BaseSettings):
     smtp_port: int = Field(default=587, alias="SMTP_PORT")
     smtp_user: str = Field(default="", alias="SMTP_USER")
     smtp_password: str = Field(default="", alias="SMTP_PASSWORD")
-    smtp_from_email: str = Field(default="noreply@vokleadgen.com", alias="SMTP_FROM_EMAIL")
-    smtp_from_name: str = Field(default="VOK LeadGen", alias="SMTP_FROM_NAME")
+    smtp_from_email: str = Field(default="noreply@triversesolutions.com", alias="SMTP_FROM_EMAIL")
+    smtp_from_name: str = Field(default="Triverse Solutions LeadGen", alias="SMTP_FROM_NAME")
     
     rate_limit_per_hour: int = Field(default=50, alias="EMAIL_RATE_LIMIT_PER_HOUR")
     batch_size: int = Field(default=10, alias="EMAIL_BATCH_SIZE")
@@ -95,7 +95,7 @@ class EnrichmentSettings(BaseSettings):
 class AppSettings(BaseSettings):
     """General application settings."""
     
-    app_name: str = Field(default="VOK LeadGen", alias="APP_NAME")
+    app_name: str = Field(default="Triverse Solutions LeadGen", alias="APP_NAME")
     app_version: str = Field(default="1.0.0", alias="APP_VERSION")
     environment: str = Field(default="development", alias="ENVIRONMENT")
     debug: bool = Field(default=True, alias="DEBUG")

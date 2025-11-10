@@ -1,13 +1,13 @@
 """
-CRUD (Create, Read, Update, Delete) operations for database models.
+CRUD (Create, Read, Update, Delete) operations for database models with CRM features.
 
-Provides reusable database query functions for all models.
+Provides reusable database query functions for all models including date filtering.
 """
 
 from typing import List, Optional
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, and_, func
-from datetime import datetime
+from datetime import datetime, date
 
 from app import models, schemas
 from app.auth import get_password_hash
@@ -40,10 +40,16 @@ def get_leads(
     source: Optional[models.LeadSource] = None,
     status: Optional[models.OutreachStatus] = None,
     has_email: Optional[bool] = None,
-    confidence: Optional[models.EmailConfidence] = None
+    confidence: Optional[models.EmailConfidence] = None,
+    assigned_to: Optional[int] = None,
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+    followup_pending: Optional[bool] = None,
+    min_score: Optional[int] = None,
+    current_user_id: Optional[int] = None  # NEW: Personalized dashboard filter
 ) -> List[models.Lead]:
     """
-    Get leads with filtering and pagination.
+    Get leads with filtering and pagination including CRM filters.
     
     Args:
         db: Database session
@@ -55,13 +61,23 @@ def get_leads(
         status: Filter by outreach status
         has_email: Filter by email presence
         confidence: Filter by email confidence level
+        assigned_to: Filter by assigned user ID
+        date_from: Start date for created_at filter (ISO format string)
+        date_to: End date for created_at filter (ISO format string)
+        followup_pending: Filter leads with pending followups (next_followup_date is set and in the past)
+        min_score: Minimum lead score
+        current_user_id: Filter by user who created the lead (personalized dashboard)
         
     Returns:
         List of Lead objects
     """
     query = db.query(models.Lead)
     
-    # Apply filters
+    # PERSONALIZED DASHBOARD: Filter by current user
+    if current_user_id is not None:
+        query = query.filter(models.Lead.created_by == current_user_id)
+    
+    # Apply existing filters
     if search:
         search_filter = or_(
             models.Lead.company_name.ilike(f"%{search}%"),
@@ -87,6 +103,40 @@ def get_leads(
     if confidence:
         query = query.filter(models.Lead.email_confidence == confidence)
     
+    # CRM Filters
+    if assigned_to is not None:
+        query = query.filter(models.Lead.assigned_to == assigned_to)
+    
+    if date_from:
+        try:
+            start_date = datetime.fromisoformat(date_from.replace('Z', '+00:00'))
+            query = query.filter(models.Lead.created_at >= start_date)
+        except (ValueError, AttributeError) as e:
+            pass  # Invalid date format, skip filter
+    
+    if date_to:
+        try:
+            end_date = datetime.fromisoformat(date_to.replace('Z', '+00:00'))
+            # Include the entire end date
+            if end_date.hour == 0 and end_date.minute == 0:
+                from datetime import timedelta
+                end_date = end_date + timedelta(days=1)
+            query = query.filter(models.Lead.created_at < end_date)
+        except (ValueError, AttributeError) as e:
+            pass  # Invalid date format, skip filter
+    
+    if followup_pending:
+        now = datetime.utcnow()
+        query = query.filter(
+            and_(
+                models.Lead.next_followup_date.isnot(None),
+                models.Lead.next_followup_date <= now
+            )
+        )
+    
+    if min_score is not None:
+        query = query.filter(models.Lead.lead_score >= min_score)
+    
     # Order by most recent first
     query = query.order_by(models.Lead.created_at.desc())
     
@@ -100,10 +150,15 @@ def get_leads_count(
     source: Optional[models.LeadSource] = None,
     status: Optional[models.OutreachStatus] = None,
     has_email: Optional[bool] = None,
-    confidence: Optional[models.EmailConfidence] = None
+    confidence: Optional[models.EmailConfidence] = None,
+    assigned_to: Optional[int] = None,
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+    followup_pending: Optional[bool] = None,
+    min_score: Optional[int] = None
 ) -> int:
     """
-    Get total count of leads matching filters.
+    Get total count of leads matching filters including CRM filters.
     
     Args:
         db: Database session
@@ -113,6 +168,11 @@ def get_leads_count(
         status: Filter by status
         has_email: Filter by email presence
         confidence: Filter by email confidence
+        assigned_to: Filter by assigned user
+        date_from: Start date filter
+        date_to: End date filter
+        followup_pending: Pending followups filter
+        min_score: Minimum score filter
         
     Returns:
         Total count of matching leads
@@ -144,6 +204,39 @@ def get_leads_count(
     
     if confidence:
         query = query.filter(models.Lead.email_confidence == confidence)
+    
+    # CRM Filters
+    if assigned_to is not None:
+        query = query.filter(models.Lead.assigned_to == assigned_to)
+    
+    if date_from:
+        try:
+            start_date = datetime.fromisoformat(date_from.replace('Z', '+00:00'))
+            query = query.filter(models.Lead.created_at >= start_date)
+        except (ValueError, AttributeError):
+            pass
+    
+    if date_to:
+        try:
+            end_date = datetime.fromisoformat(date_to.replace('Z', '+00:00'))
+            if end_date.hour == 0 and end_date.minute == 0:
+                from datetime import timedelta
+                end_date = end_date + timedelta(days=1)
+            query = query.filter(models.Lead.created_at < end_date)
+        except (ValueError, AttributeError):
+            pass
+    
+    if followup_pending:
+        now = datetime.utcnow()
+        query = query.filter(
+            and_(
+                models.Lead.next_followup_date.isnot(None),
+                models.Lead.next_followup_date <= now
+            )
+        )
+    
+    if min_score is not None:
+        query = query.filter(models.Lead.lead_score >= min_score)
     
     return query.scalar() or 0
 

@@ -22,7 +22,7 @@ async def lifespan(app: FastAPI):
     Initializes database on startup.
     """
     # Startup
-    print("🚀 Starting VOK LeadGen API...")
+    print("🚀 Starting Triverse Solutions LeadGen API...")
     print(f"📊 Environment: {settings.app.environment}")
     
     # Initialize database tables
@@ -32,14 +32,14 @@ async def lifespan(app: FastAPI):
     yield
     
     # Shutdown
-    print("👋 Shutting down VOK LeadGen API...")
+    print("👋 Shutting down Triverse Solutions LeadGen API...")
 
 
 # Create FastAPI application
 app = FastAPI(
     title=settings.app.app_name,
     version=settings.app.app_version,
-    description="Lead generation platform for VOK Partners",
+    description="Lead generation platform by Triverse Solutions",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan
@@ -82,7 +82,7 @@ def root():
         Welcome message and documentation links
     """
     return {
-        "message": "Welcome to VOK LeadGen API",
+        "message": "Welcome to Triverse Solutions LeadGen API",
         "version": settings.app.app_version,
         "docs": "/docs",
         "redoc": "/redoc"

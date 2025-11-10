@@ -1,8 +1,9 @@
 """
-Leads router for CRUD operations on leads.
+Leads router for CRUD operations on leads with CRM features.
 """
 
 from typing import Optional
+from datetime import datetime, date
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
@@ -26,11 +27,16 @@ def get_leads(
     status: Optional[models.OutreachStatus] = None,
     has_email: Optional[bool] = None,
     confidence: Optional[models.EmailConfidence] = None,
+    assigned_to: Optional[int] = None,
+    date_from: Optional[str] = None,  # ISO format: 2025-01-01
+    date_to: Optional[str] = None,    # ISO format: 2025-12-31
+    followup_pending: Optional[bool] = None,
+    min_score: Optional[int] = None,
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user)
 ):
     """
-    Get paginated list of leads with optional filters.
+    Get paginated list of leads with optional filters including date ranges.
     
     Args:
         skip: Number of records to skip
@@ -40,12 +46,17 @@ def get_leads(
         source: Filter by lead source
         status: Filter by outreach status
         has_email: Filter by email presence
-        confidence: Filter by email confidence level (HIGH, MEDIUM, LOW)
+        confidence: Filter by email confidence level
+        assigned_to: Filter by assigned user ID
+        date_from: Start date for created_at filter (ISO format)
+        date_to: End date for created_at filter (ISO format)
+        followup_pending: Filter leads with pending followups
+        min_score: Minimum lead score
         db: Database session
         current_user: Authenticated user
         
     Returns:
-        Paginated lead list
+        Paginated lead list with CRM filters
     """
     leads = crud.get_leads(
         db=db,
@@ -56,7 +67,12 @@ def get_leads(
         source=source,
         status=status,
         has_email=has_email,
-        confidence=confidence
+        confidence=confidence,
+        assigned_to=assigned_to,
+        date_from=date_from,
+        date_to=date_to,
+        followup_pending=followup_pending,
+        min_score=min_score
     )
     
     total = crud.get_leads_count(
@@ -66,7 +82,12 @@ def get_leads(
         source=source,
         status=status,
         has_email=has_email,
-        confidence=confidence
+        confidence=confidence,
+        assigned_to=assigned_to,
+        date_from=date_from,
+        date_to=date_to,
+        followup_pending=followup_pending,
+        min_score=min_score
     )
     
     return {
