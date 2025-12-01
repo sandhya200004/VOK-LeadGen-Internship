@@ -79,14 +79,18 @@ export default function LoginPage() {
         
         {/* Centered Animated Logo */}
         <div className="relative z-10 text-center animate-fade-in">
-          <div className="flex items-center justify-center gap-4 mb-6 animate-bounce-slow">
-            <div className="bg-white/20 backdrop-blur-lg p-8 rounded-3xl shadow-2xl border border-white/30">
-              <Sparkles className="w-20 h-20 text-white animate-pulse" />
+          <div className="flex items-center justify-center mb-8 animate-bounce-slow">
+            <div className="bg-white/10 backdrop-blur-lg p-8 rounded-3xl shadow-2xl border border-white/30">
+              <Image 
+                src="/triverse-logo.svg" 
+                alt="Triverse Solutions" 
+                width={400}
+                height={100}
+                priority
+                className="object-contain"
+              />
             </div>
           </div>
-          <h1 className="text-6xl font-bold text-white mb-4 tracking-tight animate-slide-up">
-            Triverse Solutions
-          </h1>
           <div className="h-1 w-48 mx-auto bg-gradient-to-r from-transparent via-white to-transparent rounded-full mb-4 animate-pulse"></div>
           <p className="text-2xl text-blue-100 font-light tracking-wide animate-slide-up" style={{ animationDelay: '0.2s' }}>
             LeadGen Platform
@@ -108,11 +112,15 @@ export default function LoginPage() {
         <div className="w-full max-w-md">
           {/* Mobile Logo */}
           <div className="lg:hidden mb-8 text-center">
-            <div className="inline-flex items-center gap-2 mb-2">
-              <Sparkles className="w-8 h-8 text-blue-600" />
-              <h1 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-                Triverse Solutions
-              </h1>
+            <div className="inline-flex items-center justify-center mb-2">
+              <Image 
+                src="/triverse-logo.svg" 
+                alt="Triverse Solutions" 
+                width={250}
+                height={60}
+                priority
+                className="object-contain"
+              />
             </div>
             <p className="text-slate-600">LeadGen Platform</p>
           </div>

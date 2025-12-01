@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -59,9 +60,19 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
-      <Card className="w-full max-w-md">
-        <CardHeader className="space-y-1">
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-50 via-blue-50 to-purple-50 px-4">
+      <Card className="w-full max-w-md border-0 shadow-2xl shadow-blue-100/50">
+        <CardHeader className="space-y-3 text-center">
+          <div className="flex justify-center mb-2">
+            <Image 
+              src="/triverse-logo.svg" 
+              alt="Triverse Solutions" 
+              width={200}
+              height={50}
+              priority
+              className="object-contain"
+            />
+          </div>
           <CardTitle className="text-2xl font-bold">Create an account</CardTitle>
           <CardDescription>
             Enter your details to create your account

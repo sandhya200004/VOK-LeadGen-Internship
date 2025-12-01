@@ -323,8 +323,8 @@ export default function LeadsPage() {
     return null;
   }
 
-  // Fetch leads
-  const { data: leadsData, isLoading } = useQuery({
+  // Fetch leads with optimized caching
+  const { data: leadsData, isLoading, isFetching } = useQuery({
     queryKey: ['leads', searchQuery, sourceFilter, statusFilter, emailFilter, confidenceFilter, cityFilter, dateFrom, dateTo],
     queryFn: async () => {
       const params: any = { limit: 100, skip: 0 };
@@ -349,6 +349,8 @@ export default function LeadsPage() {
       
       return leadsAPI.getLeads(params);
     },
+    staleTime: 2 * 60 * 1000, // Consider data fresh for 2 minutes
+    gcTime: 5 * 60 * 1000, // Keep in cache for 5 minutes
   });
 
   // Create lead mutation
@@ -473,6 +475,14 @@ export default function LeadsPage() {
   return (
     <AppLayout activeRoute="/leads">
       <div className="space-y-6">
+        {/* Background fetching indicator */}
+        {isFetching && !isLoading && (
+          <div className="fixed top-20 right-6 z-50 bg-blue-600 text-white px-4 py-2 rounded-lg shadow-lg flex items-center gap-2 animate-slide-down">
+            <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
+            <span className="text-sm font-medium">Updating...</span>
+          </div>
+        )}
+        
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
@@ -865,10 +875,18 @@ export default function LeadsPage() {
             </div>
           </CardHeader>
           <CardContent>
-            {isLoading ? (
-              <div className="flex flex-col items-center justify-center py-16">
-                <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-blue-600 mb-4"></div>
-                <p className="text-slate-600">Loading leads...</p>
+            {isLoading && !leadsData ? (
+              /* Initial Load Skeleton - Only show on first load */
+              <div className="space-y-4">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="animate-pulse flex space-x-4 p-4 border border-slate-200 rounded-lg">
+                    <div className="rounded-lg bg-slate-200 h-12 w-12"></div>
+                    <div className="flex-1 space-y-3 py-1">
+                      <div className="h-4 bg-slate-200 rounded w-3/4"></div>
+                      <div className="h-3 bg-slate-200 rounded w-1/2"></div>
+                    </div>
+                  </div>
+                ))}
               </div>
             ) : leadsData?.items.length === 0 ? (
               <div className="text-center py-16">

@@ -50,12 +50,12 @@ export default function EnrichmentPage() {
     return null;
   }
 
-  // Fetch enrichment stats - auto-refresh every 5 seconds
-  const { data: stats, refetch: refetchStats } = useQuery({
+  // Fetch enrichment stats - optimized refresh
+  const { data: stats, refetch: refetchStats, isFetching } = useQuery({
     queryKey: ['enrichment-stats'],
     queryFn: enrichmentAPI.getStats,
-    refetchInterval: 5000, // Refresh every 5 seconds
-    refetchIntervalInBackground: true, // Keep refreshing even when tab is not focused
+    refetchInterval: 30000, // Refresh every 30 seconds (was 5 seconds)
+    staleTime: 20000, // Consider data fresh for 20 seconds
   });
 
   // Fetch leads without emails

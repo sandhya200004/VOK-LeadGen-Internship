@@ -23,8 +23,10 @@ import {
   LogOut,
   User,
   Bell,
+  Target,
 } from 'lucide-react';
 import Link from 'next/link';
+import Image from 'next/image';
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -56,6 +58,12 @@ export function AppLayout({ children, activeRoute }: AppLayoutProps) {
       color: 'text-green-500',
     },
     {
+      label: 'ICP Config',
+      icon: Target,
+      href: '/icp',
+      color: 'text-pink-500',
+    },
+    {
       label: 'Enrichment',
       icon: Mail,
       href: '/enrichment',
@@ -66,12 +74,6 @@ export function AppLayout({ children, activeRoute }: AppLayoutProps) {
       icon: BarChart3,
       href: '/scraping',
       color: 'text-orange-500',
-    },
-    {
-      label: 'Settings',
-      icon: Settings,
-      href: '/settings',
-      color: 'text-gray-500',
     },
   ];
 
@@ -86,12 +88,14 @@ export function AppLayout({ children, activeRoute }: AppLayoutProps) {
         {/* Sidebar Header */}
         <div className="flex h-20 items-center justify-between border-b border-slate-200 px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-purple-600">
-              <span className="text-lg font-bold text-white">TS</span>
-            </div>
-            <span className="text-xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-              Triverse Solutions
-            </span>
+            <Image 
+              src="/triverse-logo.svg" 
+              alt="Triverse Solutions" 
+              width={180}
+              height={45}
+              priority
+              className="object-contain"
+            />
           </div>
           <button
             onClick={() => setSidebarOpen(false)}
@@ -161,9 +165,16 @@ export function AppLayout({ children, activeRoute }: AppLayoutProps) {
             >
               <Menu size={24} />
             </button>
-            <h1 className="hidden md:block text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-              Triverse Solutions LeadGen
-            </h1>
+            <div className="hidden md:block">
+              <Image 
+                src="/triverse-logo.svg" 
+                alt="Triverse Solutions" 
+                width={160}
+                height={40}
+                priority
+                className="object-contain"
+              />
+            </div>
           </div>
 
           {/* Right side: Notifications & User Menu */}

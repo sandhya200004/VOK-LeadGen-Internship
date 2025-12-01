@@ -34,8 +34,14 @@ import {
   Clock,
   Filter,
   Activity,
+  FileText,
+  Download,
 } from 'lucide-react';
 import { AppLayout } from '@/components/layout/app-layout';
+import { toast } from 'sonner';
+
+// Color palette for charts
+const COLORS = ['#3b82f6', '#8b5cf6', '#ec4899', '#f97316', '#10b981', '#fbbf24', '#64748b'];
 
 // Helper functions to generate dynamic chart data based on real stats
 const generatePerformanceData = (total: number, enriched: number) => {
@@ -118,6 +124,7 @@ export default function DashboardPage() {
   const [performanceData, setPerformanceData] = useState<any[]>([]);
   const [sourceData, setSourceData] = useState<any[]>([]);
   const [statusData, setStatusData] = useState<any[]>([]);
+  const [isGeneratingReport, setIsGeneratingReport] = useState(false);
 
   useEffect(() => {
     initialize();
@@ -126,8 +133,8 @@ export default function DashboardPage() {
     }
   }, [isAuthenticated, initialize, router]);
 
-  // Fetch real-time comprehensive dashboard stats (auto-refresh every 5 seconds)
-  const { data: dashboardStats, isLoading } = useQuery({
+  // Fetch real-time comprehensive dashboard stats (auto-refresh every 30 seconds)
+  const { data: dashboardStats, isLoading, refetch } = useQuery({
     queryKey: ['dashboard', 'stats'],
     queryFn: async () => {
       const token = localStorage.getItem('token');
@@ -140,7 +147,8 @@ export default function DashboardPage() {
       return response.json();
     },
     enabled: isAuthenticated,
-    refetchInterval: 5000, // Refresh every 5 seconds for real-time updates
+    refetchInterval: 30000, // Refresh every 30 seconds (was 5 seconds)
+    staleTime: 20000, // Consider data stale after 20 seconds
   });
 
   // Update chart data when stats change
@@ -169,17 +177,18 @@ export default function DashboardPage() {
     }
   }, [dashboardStats]);
 
-  if (!isAuthenticated || isLoading) {
+  if (!isAuthenticated) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <div className="flex flex-col items-center gap-4">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-          <p className="text-slate-600">Loading your personalized dashboard...</p>
+          <p className="text-slate-600">Loading...</p>
         </div>
       </div>
     );
   }
 
+  // Show cached data immediately while loading in background
   const leads = dashboardStats?.leads || {};
   const scraping = dashboardStats?.scraping || {};
   const enrichment = dashboardStats?.enrichment || {};
@@ -189,9 +198,107 @@ export default function DashboardPage() {
   const emailRate = leads.email_rate || 0;
   const growthRate = leads.growth_rate || 0;
 
+  // Generate comprehensive dashboard report
+  const generateReport = async () => {
+    setIsGeneratingReport(true);
+    try {
+      const reportDate = new Date().toLocaleString();
+      const reportData = dashboardStats;
+
+      // Create comprehensive report content
+      const reportLines = [
+        '='.repeat(80),
+        'TRIVERSE SOLUTIONS - LEADGEN DASHBOARD REPORT',
+        '='.repeat(80),
+        '',
+        `Generated: ${reportDate}`,
+        `User: ${user?.name} (${user?.email})`,
+        '',
+        '='.repeat(80),
+        'LEAD STATISTICS',
+        '='.repeat(80),
+        '',
+        `Total Leads: ${totalLeads}`,
+        `Leads with Email: ${enrichedLeads}`,
+        `Enrichment Rate: ${emailRate.toFixed(1)}%`,
+        `Growth Rate: ${growthRate > 0 ? '+' : ''}${growthRate.toFixed(1)}%`,
+        `Today's Leads: ${leads.today || 0}`,
+        `Last 7 Days: ${leads.last_7_days || 0}`,
+        '',
+        'Leads by Source:',
+        ...Object.entries(leads.by_source || {}).map(([source, count]) => 
+          `  - ${source}: ${count}`
+        ),
+        '',
+        'Leads by Status:',
+        ...Object.entries(leads.by_status || {}).map(([status, count]) => 
+          `  - ${status}: ${count}`
+        ),
+        '',
+        '='.repeat(80),
+        'SCRAPING STATISTICS',
+        '='.repeat(80),
+        '',
+        `Total Jobs: ${scraping.total_jobs || 0}`,
+        `Completed Jobs: ${scraping.completed_jobs || 0}`,
+        `Success Rate: ${(scraping.success_rate || 0).toFixed(1)}%`,
+        `Total Leads Scraped: ${scraping.total_scraped || 0}`,
+        `Average per Job: ${(scraping.avg_per_job || 0).toFixed(0)}`,
+        '',
+        '='.repeat(80),
+        'ENRICHMENT STATISTICS',
+        '='.repeat(80),
+        '',
+        `Total Enriched: ${enrichment.total_enriched || 0}`,
+        `Enrichment Rate: ${(enrichment.enrichment_rate || 0).toFixed(1)}%`,
+        '',
+        '='.repeat(80),
+        'REPORT END',
+        '='.repeat(80),
+        '',
+        'This report was generated automatically by Triverse Solutions LeadGen Platform.',
+        `For support, contact: ${user?.email}`,
+        ''
+      ];
+
+      const reportContent = reportLines.join('\n');
+      
+      // Create downloadable file
+      const blob = new Blob([reportContent], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const filename = `leadgen_report_${user?.name?.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.txt`;
+      
+      link.setAttribute('href', url);
+      link.setAttribute('download', filename);
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      
+      toast.success(`✅ Report generated: ${filename}`, {
+        duration: 5000,
+      });
+    } catch (error: any) {
+      console.error('Report generation error:', error);
+      toast.error('Failed to generate report');
+    } finally {
+      setIsGeneratingReport(false);
+    }
+  };
+
   return (
     <AppLayout activeRoute="/dashboard">
       <div className="space-y-8">
+        {/* Background loading indicator */}
+        {isLoading && (
+          <div className="fixed top-20 right-6 z-50 bg-blue-600 text-white px-4 py-2 rounded-lg shadow-lg flex items-center gap-2 animate-slide-down">
+            <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
+            <span className="text-sm font-medium">Updating...</span>
+          </div>
+        )}
+        
         {/* Header Section */}
         <div className="space-y-2">
           <div className="flex items-center justify-between">
@@ -204,10 +311,34 @@ export default function DashboardPage() {
                 Live metrics • Your personal dashboard • Last updated: {new Date(dashboardStats?.timestamp || Date.now()).toLocaleTimeString()}
               </p>
             </div>
-            <Button className="gap-2 bg-gradient-to-r from-blue-600 via-blue-700 to-purple-600 hover:from-blue-700 hover:via-blue-800 hover:to-purple-700 shadow-xl shadow-blue-500/30 transition-all duration-200">
-              <Zap size={18} />
-              Generate Report
-            </Button>
+            <div className="flex gap-3">
+              <Button 
+                onClick={() => refetch()} 
+                variant="outline" 
+                className="gap-2"
+                disabled={isLoading}
+              >
+                <Activity size={18} className={isLoading ? 'animate-spin' : ''} />
+                Refresh
+              </Button>
+              <Button 
+                onClick={generateReport} 
+                className="gap-2 bg-gradient-to-r from-blue-600 via-blue-700 to-purple-600 hover:from-blue-700 hover:via-blue-800 hover:to-purple-700 shadow-xl shadow-blue-500/30 transition-all duration-200"
+                disabled={isGeneratingReport}
+              >
+                {isGeneratingReport ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
+                    Generating...
+                  </>
+                ) : (
+                  <>
+                    <FileText size={18} />
+                    Generate Report
+                  </>
+                )}
+              </Button>
+            </div>
           </div>
         </div>
 

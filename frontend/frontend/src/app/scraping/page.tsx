@@ -58,11 +58,12 @@ export default function ScrapingPage() {
     return null;
   }
 
-  // Fetch scraping jobs
-  const { data: jobsData, isLoading } = useQuery({
+  // Fetch scraping jobs with optimized refresh
+  const { data: jobsData, isLoading, isFetching } = useQuery({
     queryKey: ['scraping-jobs'],
     queryFn: () => scrapingAPI.getJobs({ limit: 50, skip: 0 }),
-    refetchInterval: 5000, // Refresh every 5 seconds
+    refetchInterval: 30000, // Refresh every 30 seconds (was 5 seconds)
+    staleTime: 20000, // Consider data fresh for 20 seconds
   });
 
   // Create LinkedIn job mutation

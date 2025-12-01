@@ -99,6 +99,10 @@ app.include_router(scraper.router)
 from app.enrichment.router import router as enrichment
 app.include_router(enrichment)
 
+# ICP qualification router
+from app.routers.icp import router as icp
+app.include_router(icp)
+
 
 # Error handlers
 @app.exception_handler(404)

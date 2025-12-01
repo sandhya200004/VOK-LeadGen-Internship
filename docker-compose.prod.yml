@@ -1,0 +1,82 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  db:
+    image: postgres:14-alpine
+    container_name: vok_leadgen_db_prod
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-vok_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-VokSecure2025!}
+      POSTGRES_DB: vok_leadgen
+    volumes:
+      - postgres_data_prod:/var/lib/postgresql/data
+    networks:
+      - vok_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-vok_user}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # Redis
+  redis:
+    image: redis:7-alpine
+    container_name: vok_leadgen_redis_prod
+    networks:
+      - vok_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # Backend API
+  backend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+    container_name: vok_leadgen_backend_prod
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - vok_network
+    environment:
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-vok_user}:${POSTGRES_PASSWORD:-VokSecure2025!}@db:5432/vok_leadgen
+      - REDIS_URL=redis://redis:6379/0
+    env_file:
+      - .env
+    restart: unless-stopped
+
+  # Frontend (Next.js)
+  frontend:
+    build:
+      context: ./frontend/frontend
+      dockerfile: ../../docker/Dockerfile.frontend.prod
+    container_name: vok_leadgen_frontend_prod
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8000
+      - NODE_ENV=production
+    depends_on:
+      - backend
+    networks:
+      - vok_network
+    restart: unless-stopped
+
+volumes:
+  postgres_data_prod:
+    driver: local
+
+networks:
+  vok_network:
+    driver: bridge
