@@ -32,12 +32,15 @@ import { toast } from 'sonner';
 import { AppLayout } from '@/components/layout/app-layout';
 
 export default function EnrichmentPage() {
+  // All hooks must be called first, before any conditional logic
   const router = useRouter();
-  const { user } = useAuthStore();
   const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedLeads, setSelectedLeads] = useState<string[]>([]);
   const [isEnrichingOpen, setIsEnrichingOpen] = useState(false);
+  
+  // Auth store - must be called before any conditional returns
+  const { user } = useAuthStore();
 
   // Check authentication
   useEffect(() => {
@@ -46,14 +49,11 @@ export default function EnrichmentPage() {
     }
   }, [user, router]);
 
-  if (!user) {
-    return null;
-  }
-
   // Fetch enrichment stats - optimized refresh
   const { data: stats, refetch: refetchStats, isFetching } = useQuery({
     queryKey: ['enrichment-stats'],
     queryFn: enrichmentAPI.getStats,
+    enabled: !!user,
     refetchInterval: 30000, // Refresh every 30 seconds (was 5 seconds)
     staleTime: 20000, // Consider data fresh for 20 seconds
   });
@@ -70,6 +70,7 @@ export default function EnrichmentPage() {
       });
       return response;
     },
+    enabled: !!user,
   });
 
   // Bulk enrichment mutation

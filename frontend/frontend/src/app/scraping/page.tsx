@@ -41,11 +41,14 @@ import { toast } from 'sonner';
 import { AppLayout } from '@/components/layout/app-layout';
 
 export default function ScrapingPage() {
+  // All hooks must be called first, before any conditional logic
   const router = useRouter();
-  const { user } = useAuthStore();
   const queryClient = useQueryClient();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [selectedPlatform, setSelectedPlatform] = useState<'linkedin' | 'google_maps' | 'instagram'>('linkedin');
+  
+  // Auth store - must be called before any conditional returns
+  const { user } = useAuthStore();
 
   // Check authentication
   useEffect(() => {
@@ -54,14 +57,11 @@ export default function ScrapingPage() {
     }
   }, [user, router]);
 
-  if (!user) {
-    return null;
-  }
-
   // Fetch scraping jobs with optimized refresh
   const { data: jobsData, isLoading, isFetching } = useQuery({
     queryKey: ['scraping-jobs'],
     queryFn: () => scrapingAPI.getJobs({ limit: 50, skip: 0 }),
+    enabled: !!user,
     refetchInterval: 30000, // Refresh every 30 seconds (was 5 seconds)
     staleTime: 20000, // Consider data fresh for 20 seconds
   });

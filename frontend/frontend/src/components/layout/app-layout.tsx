@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth-store';
 import { Button } from '@/components/ui/button';
@@ -24,6 +24,7 @@ import {
   User,
   Bell,
   Target,
+  FileText,
 } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -36,13 +37,37 @@ interface AppLayoutProps {
 export function AppLayout({ children, activeRoute }: AppLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isChecking, setIsChecking] = useState(true);
   const router = useRouter();
-  const { user, logout } = useAuthStore();
+  const { user, logout, isAuthenticated, initialize } = useAuthStore();
+
+  useEffect(() => {
+    // Initialize auth state and check authentication
+    initialize();
+    
+    if (!isAuthenticated) {
+      router.push('/login');
+    } else {
+      setIsChecking(false);
+    }
+  }, [isAuthenticated, initialize, router]);
 
   const handleLogout = () => {
     logout();
     router.push('/login');
   };
+
+  // Show loading state while checking auth
+  if (isChecking || !isAuthenticated) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Loading...</p>
+        </div>
+      </div>
+    );
+  }
 
   const navigationItems = [
     {
@@ -74,6 +99,12 @@ export function AppLayout({ children, activeRoute }: AppLayoutProps) {
       icon: BarChart3,
       href: '/scraping',
       color: 'text-orange-500',
+    },
+    {
+      label: 'Reports',
+      icon: FileText,
+      href: '/reports',
+      color: 'text-cyan-500',
     },
   ];
 

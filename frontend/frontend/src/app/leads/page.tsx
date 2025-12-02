@@ -39,9 +39,11 @@ import { toast } from 'sonner';
 import { AppLayout } from '@/components/layout/app-layout';
 
 export default function LeadsPage() {
+  // All hooks must be called first, before any conditional logic
   const router = useRouter();
-  const { user } = useAuthStore();
   const queryClient = useQueryClient();
+  
+  // State hooks - must be called unconditionally
   const [searchQuery, setSearchQuery] = useState('');
   const [sourceFilter, setSourceFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -55,7 +57,10 @@ export default function LeadsPage() {
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [isExportingSheets, setIsExportingSheets] = useState(false);
-  const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards'); // Default to cards view
+  const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
+  
+  // Auth store - must be called before any conditional returns
+  const { user } = useAuthStore();
 
   // Quick date filter presets
   const setDatePreset = (preset: string) => {
@@ -312,16 +317,461 @@ export default function LeadsPage() {
     }
   };
 
+  // PDF Export Function - Generates professional PDF report
+  const exportToPDF = async () => {
+    setIsExporting(true);
+    
+    try {
+      // Build filter params
+      const baseParams: any = {};
+      if (searchQuery) baseParams.search = searchQuery;
+      if (sourceFilter !== 'all') baseParams.source = sourceFilter;
+      if (statusFilter !== 'all') baseParams.status = statusFilter;
+      if (cityFilter) baseParams.city = cityFilter;
+      if (dateFrom) baseParams.date_from = dateFrom;
+      if (dateTo) baseParams.date_to = dateTo;
+      
+      if (emailFilter === 'with-email') baseParams.has_email = true;
+      if (emailFilter === 'without-email') baseParams.has_email = false;
+      
+      if (confidenceFilter !== 'all' && emailFilter !== 'without-email') {
+        baseParams.confidence = confidenceFilter;
+      }
+      
+      // Fetch all leads for report
+      let allLeads: Lead[] = [];
+      let currentSkip = 0;
+      const batchSize = 1000;
+      
+      while (true) {
+        const params = { ...baseParams, limit: batchSize, skip: currentSkip };
+        const batch = await leadsAPI.getLeads(params);
+        
+        if (!batch?.items || batch.items.length === 0) break;
+        
+        allLeads = allLeads.concat(batch.items);
+        
+        if (batch.items.length < batchSize) break;
+        
+        currentSkip += batchSize;
+        if (currentSkip > 50000) break;
+      }
+      
+      if (allLeads.length === 0) {
+        toast.error('No leads to export with current filters');
+        setIsExporting(false);
+        return;
+      }
+
+      // Generate PDF HTML
+      const now = new Date();
+      const reportDate = now.toLocaleDateString('en-US', { 
+        weekday: 'long', 
+        year: 'numeric', 
+        month: 'long', 
+        day: 'numeric' 
+      });
+      const reportTime = now.toLocaleTimeString('en-US', { 
+        hour: '2-digit', 
+        minute: '2-digit',
+        hour12: true 
+      });
+      
+      // Calculate statistics
+      const withEmail = allLeads.filter(l => l.email_found).length;
+      const highConfidence = allLeads.filter(l => l.email_confidence === 'High').length;
+      const contacted = allLeads.filter(l => l.outreach_status !== 'Not contacted').length;
+      
+      // Group by source
+      const sourceCount: Record<string, number> = {};
+      allLeads.forEach(l => {
+        sourceCount[l.source] = (sourceCount[l.source] || 0) + 1;
+      });
+
+      const reportHTML = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="UTF-8">
+          <title>Leads Report - ${reportDate}</title>
+          <style>
+            @page {
+              size: A4;
+              margin: 15mm;
+            }
+            
+            * {
+              margin: 0;
+              padding: 0;
+              box-sizing: border-box;
+            }
+            
+            body {
+              font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+              color: #1e293b;
+              line-height: 1.6;
+              background: white;
+            }
+            
+            .header {
+              background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+              color: white;
+              padding: 30px;
+              margin-bottom: 30px;
+              border-radius: 8px;
+            }
+            
+            .header h1 {
+              font-size: 32px;
+              margin-bottom: 10px;
+              font-weight: 700;
+            }
+            
+            .header .subtitle {
+              font-size: 16px;
+              opacity: 0.95;
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              margin-top: 15px;
+              padding-top: 15px;
+              border-top: 1px solid rgba(255,255,255,0.3);
+            }
+            
+            .stats-grid {
+              display: grid;
+              grid-template-columns: repeat(4, 1fr);
+              gap: 20px;
+              margin-bottom: 30px;
+            }
+            
+            .stat-card {
+              background: #f8fafc;
+              border: 2px solid #e2e8f0;
+              border-radius: 8px;
+              padding: 20px;
+              text-align: center;
+            }
+            
+            .stat-card .label {
+              font-size: 13px;
+              color: #64748b;
+              text-transform: uppercase;
+              letter-spacing: 0.5px;
+              margin-bottom: 8px;
+            }
+            
+            .stat-card .value {
+              font-size: 36px;
+              font-weight: 700;
+              color: #1e293b;
+            }
+            
+            .stat-card.primary .value { color: #3b82f6; }
+            .stat-card.success .value { color: #10b981; }
+            .stat-card.warning .value { color: #f59e0b; }
+            .stat-card.purple .value { color: #8b5cf6; }
+            
+            .filters-section {
+              background: #fef3c7;
+              border-left: 4px solid #f59e0b;
+              padding: 15px 20px;
+              margin-bottom: 30px;
+              border-radius: 4px;
+            }
+            
+            .filters-section h3 {
+              color: #92400e;
+              font-size: 14px;
+              margin-bottom: 8px;
+              font-weight: 600;
+            }
+            
+            .filters-section .filter-list {
+              color: #78350f;
+              font-size: 13px;
+            }
+            
+            .table-container {
+              margin-top: 30px;
+            }
+            
+            .table-title {
+              font-size: 20px;
+              font-weight: 600;
+              margin-bottom: 15px;
+              color: #1e293b;
+            }
+            
+            table {
+              width: 100%;
+              border-collapse: collapse;
+              font-size: 11px;
+              background: white;
+              box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            }
+            
+            thead {
+              background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+              color: white;
+            }
+            
+            th {
+              padding: 12px 8px;
+              text-align: left;
+              font-weight: 600;
+              text-transform: uppercase;
+              font-size: 10px;
+              letter-spacing: 0.5px;
+            }
+            
+            tbody tr {
+              border-bottom: 1px solid #e2e8f0;
+            }
+            
+            tbody tr:nth-child(even) {
+              background: #f8fafc;
+            }
+            
+            tbody tr:hover {
+              background: #f1f5f9;
+            }
+            
+            td {
+              padding: 10px 8px;
+              vertical-align: top;
+            }
+            
+            .badge {
+              display: inline-block;
+              padding: 3px 8px;
+              border-radius: 12px;
+              font-size: 9px;
+              font-weight: 600;
+              text-transform: uppercase;
+              letter-spacing: 0.3px;
+            }
+            
+            .badge.email-high {
+              background: #d1fae5;
+              color: #065f46;
+            }
+            
+            .badge.email-medium {
+              background: #fef3c7;
+              color: #92400e;
+            }
+            
+            .badge.email-low {
+              background: #fee2e2;
+              color: #991b1b;
+            }
+            
+            .badge.status-contacted {
+              background: #dbeafe;
+              color: #1e40af;
+            }
+            
+            .badge.status-responded {
+              background: #d1fae5;
+              color: #065f46;
+            }
+            
+            .badge.status-converted {
+              background: #e9d5ff;
+              color: #6b21a8;
+            }
+            
+            .footer {
+              margin-top: 40px;
+              padding-top: 20px;
+              border-top: 2px solid #e2e8f0;
+              text-align: center;
+              color: #64748b;
+              font-size: 11px;
+            }
+            
+            .footer .company-name {
+              font-weight: 600;
+              color: #1e293b;
+              font-size: 13px;
+              margin-bottom: 5px;
+            }
+            
+            @media print {
+              body {
+                print-color-adjust: exact;
+                -webkit-print-color-adjust: exact;
+              }
+              
+              .header {
+                break-inside: avoid;
+              }
+              
+              .stats-grid {
+                break-inside: avoid;
+              }
+              
+              .stat-card {
+                break-inside: avoid;
+              }
+              
+              table {
+                page-break-inside: auto;
+              }
+              
+              tr {
+                page-break-inside: avoid;
+                page-break-after: auto;
+              }
+              
+              thead {
+                display: table-header-group;
+              }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <h1>📊 Leads Report</h1>
+            <div class="subtitle">
+              <div>
+                <strong>Triverse Solutions</strong> - Lead Generation Platform
+              </div>
+              <div>
+                ${reportDate} at ${reportTime}
+              </div>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-card primary">
+              <div class="label">Total Leads</div>
+              <div class="value">${allLeads.length}</div>
+            </div>
+            <div class="stat-card success">
+              <div class="label">With Email</div>
+              <div class="value">${withEmail}</div>
+            </div>
+            <div class="stat-card warning">
+              <div class="label">High Confidence</div>
+              <div class="value">${highConfidence}</div>
+            </div>
+            <div class="stat-card purple">
+              <div class="label">Contacted</div>
+              <div class="value">${contacted}</div>
+            </div>
+          </div>
+
+          ${Object.keys(baseParams).length > 0 ? `
+          <div class="filters-section">
+            <h3>📌 Active Filters Applied</h3>
+            <div class="filter-list">
+              ${searchQuery ? `• Search: "${searchQuery}"<br>` : ''}
+              ${sourceFilter !== 'all' ? `• Source: ${sourceFilter}<br>` : ''}
+              ${statusFilter !== 'all' ? `• Status: ${statusFilter}<br>` : ''}
+              ${cityFilter ? `• City: ${cityFilter}<br>` : ''}
+              ${emailFilter !== 'all' ? `• Email: ${emailFilter}<br>` : ''}
+              ${confidenceFilter !== 'all' ? `• Confidence: ${confidenceFilter}<br>` : ''}
+              ${dateFrom ? `• From Date: ${dateFrom}<br>` : ''}
+              ${dateTo ? `• To Date: ${dateTo}<br>` : ''}
+            </div>
+          </div>
+          ` : ''}
+
+          <div class="table-container">
+            <div class="table-title">Lead Details (${allLeads.length} records)</div>
+            <table>
+              <thead>
+                <tr>
+                  <th style="width: 15%;">Company</th>
+                  <th style="width: 12%;">Contact</th>
+                  <th style="width: 18%;">Email</th>
+                  <th style="width: 10%;">Phone</th>
+                  <th style="width: 12%;">Location</th>
+                  <th style="width: 10%;">Source</th>
+                  <th style="width: 10%;">Confidence</th>
+                  <th style="width: 13%;">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${allLeads.map(lead => `
+                  <tr>
+                    <td style="font-weight: 600;">${lead.company_name || 'N/A'}</td>
+                    <td>
+                      ${lead.contact_name || 'N/A'}
+                      ${lead.contact_title ? `<br><span style="color: #64748b; font-size: 10px;">${lead.contact_title}</span>` : ''}
+                    </td>
+                    <td style="font-size: 10px;">
+                      ${lead.email_found || '<span style="color: #94a3b8;">No email</span>'}
+                    </td>
+                    <td style="font-size: 10px;">
+                      ${lead.phone_public || '<span style="color: #94a3b8;">—</span>'}
+                    </td>
+                    <td style="font-size: 10px;">
+                      ${lead.location_city || 'N/A'}
+                      ${lead.location_area ? `<br><span style="color: #64748b;">${lead.location_area}</span>` : ''}
+                    </td>
+                    <td>
+                      <span style="font-size: 10px; color: #475569;">${lead.source}</span>
+                    </td>
+                    <td>
+                      ${lead.email_confidence ? 
+                        `<span class="badge email-${lead.email_confidence.toLowerCase()}">${lead.email_confidence}</span>` : 
+                        '<span style="color: #94a3b8; font-size: 10px;">—</span>'
+                      }
+                    </td>
+                    <td>
+                      <span class="badge status-${lead.outreach_status.toLowerCase().replace(/\s+/g, '-')}">${lead.outreach_status}</span>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="footer">
+            <div class="company-name">Triverse Solutions</div>
+            <div>
+              © ${new Date().getFullYear()} Triverse Solutions. All rights reserved.<br>
+              This report contains confidential business information.
+            </div>
+          </div>
+        </body>
+        </html>
+      `;
+
+      // Create blob and download
+      const blob = new Blob([reportHTML], { type: 'text/html' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `leads_report_${now.toISOString().split('T')[0]}_${now.getHours()}-${now.getMinutes()}.html`;
+      a.click();
+      window.URL.revokeObjectURL(url);
+      
+      toast.success(
+        <div>
+          <div className="font-semibold">✅ PDF Report Generated!</div>
+          <div className="text-sm mt-1">Open the HTML file and print to PDF (Ctrl+P)</div>
+        </div>,
+        { duration: 6000 }
+      );
+      
+    } catch (error: any) {
+      console.error('PDF export error:', error);
+      toast.error(`Failed to generate report: ${error.message || 'Unknown error'}`);
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   // Check authentication
   useEffect(() => {
     if (!user) {
       router.push('/login');
     }
   }, [user, router]);
-
-  if (!user) {
-    return null;
-  }
 
   // Fetch leads with optimized caching
   const { data: leadsData, isLoading, isFetching } = useQuery({
@@ -349,6 +799,7 @@ export default function LeadsPage() {
       
       return leadsAPI.getLeads(params);
     },
+    enabled: !!user,
     staleTime: 2 * 60 * 1000, // Consider data fresh for 2 minutes
     gcTime: 5 * 60 * 1000, // Keep in cache for 5 minutes
   });
@@ -499,12 +950,30 @@ export default function LeadsPage() {
               {isExportingSheets ? (
                 <>
                   <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                  Exporting to Sheets...
+                  Exporting...
                 </>
               ) : (
                 <>
                   <FileSpreadsheet size={18} />
-                  Export to Google Sheets
+                  Export to Sheets
+                </>
+              )}
+            </Button>
+            <Button 
+              onClick={exportToPDF} 
+              variant="default" 
+              className="gap-2 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700"
+              disabled={isExporting || !leadsData?.total}
+            >
+              {isExporting ? (
+                <>
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                  Generating...
+                </>
+              ) : (
+                <>
+                  <FileText size={18} />
+                  Export PDF Report
                 </>
               )}
             </Button>
