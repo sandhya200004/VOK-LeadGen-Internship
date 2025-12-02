@@ -15,6 +15,7 @@ from app.auth import (
     get_current_user,
     get_password_hash
 )
+from app.analytics import AnalyticsService
 
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 
@@ -70,11 +71,22 @@ def login(
     user = authenticate_user(db, form_data.username, form_data.password)
     
     if not user:
+        # Track failed login attempt
+        try:
+            db_user = crud.get_user_by_email(db, form_data.username)
+            if db_user:
+                AnalyticsService.update_login_stats(db, db_user.id, success=False)
+        except:
+            pass
+        
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    
+    # Track successful login
+    AnalyticsService.update_login_stats(db, user.id, success=True)
     
     # Create tokens
     access_token = create_access_token(data={"user_id": user.id, "email": user.email})

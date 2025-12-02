@@ -128,6 +128,10 @@ class User(Base):
     # Relationships
     scraping_jobs = relationship("ScrapingJob", back_populates="user")
     enrichment_jobs = relationship("EnrichmentJob", back_populates="user")
+    activities = relationship("UserActivity", back_populates="user", cascade="all, delete-orphan")
+    usage_stats = relationship("UserUsageStats", back_populates="user", uselist=False, cascade="all, delete-orphan")
+    feature_usage = relationship("FeatureUsage", back_populates="user", cascade="all, delete-orphan")
+    api_quota = relationship("ApiQuota", back_populates="user", uselist=False, cascade="all, delete-orphan")
     
     def __repr__(self):
         return f"<User(id={self.id}, email={self.email}, role={self.role})>"

@@ -49,8 +49,10 @@ def init_db():
     """
     Initialize database tables.
     
-    Creates all tables defined in models.py.
+    Creates all tables defined in models.py and models_analytics.py.
     Should be called on application startup.
     """
     from app.models import Base
+    # Import analytics models to register them with Base
+    from app import models_analytics
     Base.metadata.create_all(bind=engine)

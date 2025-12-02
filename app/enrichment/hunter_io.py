@@ -14,6 +14,7 @@ from typing import Dict, List, Optional, Any
 from datetime import datetime
 from app import models
 from app.database import SessionLocal
+from sqlalchemy.orm import Session
 
 
 class HunterIOClient:
@@ -277,7 +278,7 @@ class HunterIOClient:
 
 async def enrich_lead_email(
     lead_id: int,
-    db: SessionLocal,
+    db: Session,
     force: bool = False
 ) -> Optional[Dict[str, Any]]:
     """
@@ -439,7 +440,7 @@ async def enrich_lead_email(
 
 async def bulk_enrich_emails(
     lead_ids: List[int],
-    db: SessionLocal,
+    db: Session,
     force: bool = False
 ) -> List[Dict[str, Any]]:
     """

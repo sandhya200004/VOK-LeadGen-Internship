@@ -34,7 +34,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Search, Edit, Trash2, Mail, ExternalLink, Download, Phone, Filter, X, Calendar, User, Clock, Grid3x3, List, Building2, MapPin, Briefcase, Star, ChevronRight, FileSpreadsheet } from 'lucide-react';
+import { Plus, Search, Edit, Trash2, Mail, ExternalLink, Download, Phone, Filter, X, Calendar, User, Clock, Grid3x3, List, Building2, MapPin, Briefcase, Star, ChevronRight, FileSpreadsheet, FileText } from 'lucide-react';
 import { toast } from 'sonner';
 import { AppLayout } from '@/components/layout/app-layout';
 

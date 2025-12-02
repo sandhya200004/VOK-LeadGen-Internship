@@ -6,12 +6,17 @@ Initializes the application, configures middleware, and mounts routers.
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
 
 from config.config import settings
-from app.database import init_db
+from app.database import init_db, get_db
 from app.routers import auth, leads, users, scraper
+from app.middleware import RateLimitMiddleware, SecurityFirewallMiddleware, AnalyticsMiddleware
+from app.database import get_db, AnalyticsMiddleware
+from app.database import get_db
 
 # Lifespan context manager for startup/shutdown events
 @asynccontextmanager
@@ -53,6 +58,34 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Security Firewall (FIRST - blocks malicious requests)
+app.add_middleware(
+    SecurityFirewallMiddleware,
+    exempt_paths=["/health", "/docs", "/redoc", "/openapi.json", "/"]
+)
+
+# Add rate limiting (100 req/min, 1000 req/hour)
+app.add_middleware(
+    RateLimitMiddleware,
+    requests_per_minute=100,
+    requests_per_hour=1000,
+    exempt_paths=["/health", "/docs", "/redoc", "/openapi.json", "/"]
+)
+
+# Add GZip compression
+app.add_middleware(GZipMiddleware, minimum_size=1000)
+
+# Analytics tracking (tracks all API calls and usage)
+app.add_middleware(AnalyticsMiddleware)
+app.state.db = get_db  # Provide DB factory to middleware
+
+# Security: Trusted host middleware (configure for production)
+if settings.app.environment == "production":
+    app.add_middleware(
+        TrustedHostMiddleware,
+        allowed_hosts=["*.triversesolutions.com", "triversesolutions.com"]
+    )
 
 
 # Health check endpoint
@@ -102,6 +135,10 @@ app.include_router(enrichment)
 # ICP qualification router
 from app.routers.icp import router as icp
 app.include_router(icp)
+
+# Analytics router
+from app.routers.analytics import router as analytics
+app.include_router(analytics)
 
 
 # Error handlers

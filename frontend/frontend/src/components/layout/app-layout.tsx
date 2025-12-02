@@ -42,15 +42,38 @@ export function AppLayout({ children, activeRoute }: AppLayoutProps) {
   const { user, logout, isAuthenticated, initialize } = useAuthStore();
 
   useEffect(() => {
-    // Initialize auth state and check authentication
+    // Initialize auth state on mount
     initialize();
-    
-    if (!isAuthenticated) {
-      router.push('/login');
-    } else {
+  }, [initialize]);
+
+  useEffect(() => {
+    // Only redirect if not authenticated and initialization is complete
+    if (isChecking && !isAuthenticated) {
+      const timer = setTimeout(() => {
+        setIsChecking(false);
+        if (!isAuthenticated) {
+          router.replace('/login'); // Use replace to avoid history pollution
+        }
+      }, 500); // Small delay to allow hydration
+      
+      return () => clearTimeout(timer);
+    } else if (isAuthenticated) {
       setIsChecking(false);
     }
-  }, [isAuthenticated, initialize, router]);
+  }, [isAuthenticated, isChecking, router]);
+
+  // Prevent back button from logging out
+  useEffect(() => {
+    const handlePopState = (e: PopStateEvent) => {
+      if (isAuthenticated) {
+        // User is authenticated, prevent logout on back navigation
+        e.preventDefault();
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [isAuthenticated]);
 
   const handleLogout = () => {
     logout();

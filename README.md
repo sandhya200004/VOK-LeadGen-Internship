@@ -325,9 +325,78 @@ curl -X POST "http://localhost:8000/api/leads/" \
 4. Push to branch (`git push origin feature/AmazingFeature`)
 5. Open Pull Request
 
+## 📄 License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## 🔒 Security
+
+Please review our [Security Policy](SECURITY.md) for:
+- Reporting vulnerabilities
+- Security best practices
+- Production deployment checklist
+- GDPR/compliance guidelines
+
+## 🤝 Contributing
+
+We welcome contributions! Please see our [Contributing Guide](CONTRIBUTING.md) for:
+- Code of conduct
+- Development setup
+- Coding standards
+- Pull request process
+- Testing guidelines
+
+## 📊 Project Status
+
+- ✅ **MVP Complete**: Authentication, lead management, basic features
+- ✅ **Scraping**: LinkedIn, Google Maps, Instagram integrations
+- ✅ **Enrichment**: Hunter.io email finding and verification
+- ✅ **ICP Scoring**: Intelligent lead qualification system
+- ✅ **Reports**: Analytics dashboard with PDF export
+- ✅ **Production Ready**: Docker, CI/CD, security, tests
+
+## 🌟 Features
+
+### Core Features
+- ✅ Multi-source web scraping (LinkedIn, Google Maps, Instagram)
+- ✅ Email enrichment and verification (Hunter.io, Snov.io, Apollo)
+- ✅ ICP (Ideal Customer Profile) scoring and qualification
+- ✅ Lead management with CRUD operations
+- ✅ Google Sheets integration for data export
+- ✅ Analytics and reporting with PDF export
+- ✅ JWT authentication with role-based access control
+- ✅ Rate limiting and security middleware
+
+### Technical Highlights
+- 🐳 Docker containerization for easy deployment
+- 🔄 CI/CD pipeline with GitHub Actions
+- 🧪 Comprehensive test coverage (pytest)
+- 🔐 Production-grade security (rate limiting, CORS, JWT)
+- 📊 Real-time analytics and statistics
+- 🎨 Modern UI with Next.js 16 and React 19
+- ⚡ Fast API with async support
+- 🔍 Advanced filtering and search
+
+## 📞 Contact & Support
+
+- **Email**: support@triversesolutions.com
+- **Website**: https://triversesolutions.com
+- **GitHub Issues**: [Report bugs or request features](https://github.com/Vrajm12/VOK-LeadGen/issues)
+- **Documentation**: See `/docs` folder for detailed guides
+
+## 🙏 Acknowledgments
+
+Built with modern technologies:
+- FastAPI, PostgreSQL, SQLAlchemy
+- Next.js, React, TypeScript, Tailwind CSS
+- Playwright, Celery, Redis
+- Docker, GitHub Actions
+
+Special thanks to all contributors and the open-source community.
+
 ## License
 
-Proprietary - VOK Partners
+MIT License - Copyright (c) 2025 Triverse Solutions
 
 ## Support
 
