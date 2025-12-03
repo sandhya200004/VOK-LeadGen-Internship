@@ -212,3 +212,36 @@ class EnrichmentJob(Base):
     
     def __repr__(self):
         return f"<ScrapingJob(id={self.id}, source={self.source.value}, status={self.status.value})>"
+
+
+class FollowUpChannel(str, enum.Enum):
+    """Enum for follow-up channels."""
+    EMAIL = "Email"
+    CALL = "Call"
+    WHATSAPP = "WhatsApp"
+    LINKEDIN_DM = "LinkedIn DM"
+
+
+class FollowUpSchedule(Base):
+    """Stores upcoming follow-ups for a lead."""
+
+    __tablename__ = "follow_up_schedules"
+
+    id = Column(Integer, primary_key=True, index=True)
+    lead_id = Column(Integer, ForeignKey("leads.id", ondelete="CASCADE"), index=True, nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), index=True, nullable=True)
+    status = Column(String(50), index=True)  # e.g., CALL or NURTURE
+    scheduled_at = Column(DateTime, index=True, nullable=False)
+    channel = Column(SQLEnum(FollowUpChannel), nullable=False, index=True)
+    template = Column(Text, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    lead = relationship("Lead")
+    user = relationship("User")
+
+    def __repr__(self):
+        return f"<FollowUpSchedule(id={self.id}, lead_id={self.lead_id}, at={self.scheduled_at}, channel={self.channel})>"
+
+# Ensure analytics models are imported so SQLAlchemy can resolve relationships
+# that reference classes defined in app.models_analytics
+from app import models_analytics  # noqa: F401

@@ -11,6 +11,8 @@ from datetime import datetime, date
 
 from app import models, schemas
 from app.auth import get_password_hash
+from app.utils.helpers import generate_followup_sequence
+from datetime import datetime
 
 
 # ============================================================================
@@ -744,3 +746,65 @@ def get_scraping_stats(
         "total_leads_scraped": int(total_leads),
         "success_rate": round(success_rate, 2)
     }
+
+
+# ============================================================================
+# Follow-up Scheduling
+# ============================================================================
+
+def create_followups_for_lead(
+    db: Session,
+    lead_id: int,
+    user_id: Optional[int],
+    status: str,
+    insight_summary: Optional[str],
+    observations: Optional[list] = None,
+    start_time: Optional[datetime] = None
+) -> int:
+    """Generate and store upcoming follow-ups for a lead.
+
+    Args:
+        db: DB session
+        lead_id: Lead ID
+        user_id: User scheduling the follow-ups
+        status: "CALL" or "NURTURE"
+        insight_summary: processed insight text (first insight used)
+        observations: rotating list of observations
+        start_time: base datetime for Day 1
+
+    Returns:
+        Number of follow-ups created
+    """
+    insights = []
+    if insight_summary:
+        insights = [insight_summary]
+    obs = observations or [
+        "Noticed site speed could impact conversions",
+        "Social proof seems light vs competitors",
+        "Ads messaging mismatches landing page headline",
+        "Lead capture form has friction points"
+    ]
+
+    seq = generate_followup_sequence(status=status, start_time=start_time, insights=insights, observations=obs)
+
+    created = 0
+    for item in seq:
+        fu = models.FollowUpSchedule(
+            lead_id=lead_id,
+            user_id=user_id,
+            status=status.upper(),
+            scheduled_at=item["scheduled_at"],
+            channel=models.FollowUpChannel(item["channel"]),
+            template=item["template"],
+        )
+        db.add(fu)
+        created += 1
+
+    # update next_followup_date on lead for convenience
+    lead = get_lead(db, lead_id)
+    if lead and seq:
+        lead.next_followup_date = seq[0]["scheduled_at"]
+        db.add(lead)
+
+    db.commit()
+    return created

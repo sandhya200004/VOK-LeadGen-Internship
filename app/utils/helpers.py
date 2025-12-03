@@ -5,7 +5,7 @@ General helper utilities and functions.
 import re
 import json
 from typing import Optional, Any
-from datetime import datetime
+from datetime import datetime, timedelta
 import phonenumbers
 from urllib.parse import urlparse
 
@@ -285,3 +285,38 @@ def is_valid_linkedin_url(url: str) -> bool:
     ]
     
     return any(re.search(pattern, url.lower()) for pattern in linkedin_patterns)
+
+
+def generate_followup_sequence(status: str, start_time: Optional[datetime], insights: list, observations: list) -> list:
+    """Generate follow-up timestamps and templates.
+
+    Args:
+        status: "CALL" or "NURTURE"
+        start_time: base datetime; defaults to now UTC
+        insights: list of insight strings (use the first processed)
+        observations: rotating list of observation strings
+
+    Returns:
+        List of dicts: { scheduled_at, channel, template }
+    """
+    base = start_time or datetime.utcnow()
+    if status.upper() == "CALL":
+        days = [1, 3, 5, 7, 10]
+        channel = "Call"
+    else:
+        days = [1, 7, 14, 21]
+        channel = "Email"
+
+    first_insight = (insights[0] if insights else "We noticed an opportunity worth discussing.")
+    seq = []
+    for idx, d in enumerate(days):
+        when = base + timedelta(days=d)
+        obs = observations[idx % len(observations)] if observations else "Curious how you're approaching this currently."
+        template = (
+            f"Observation: {obs}\n"
+            f"Insight: {first_insight}\n"
+            f"Curiosity: Would aligning this fix impact your pipeline next week?\n"
+            f"Ask: Can we book a quick call on Tue 11:00 or Thu 16:00?"
+        )
+        seq.append({"scheduled_at": when, "channel": channel, "template": template})
+    return seq

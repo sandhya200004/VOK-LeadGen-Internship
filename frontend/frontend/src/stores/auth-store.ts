@@ -72,6 +72,7 @@ export const useAuthStore = create<AuthState>()(
             // Clear expired session
             removeToken();
             localStorage.removeItem('user');
+            localStorage.removeItem('auth-storage');
           }
           set({ 
             user: null, 

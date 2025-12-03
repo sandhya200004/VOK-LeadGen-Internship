@@ -8,6 +8,7 @@ from datetime import datetime
 from typing import Optional, List
 from pydantic import BaseModel, EmailStr, Field, validator
 from app.models import OutreachStatus, EmailConfidence, LeadSource, UserRole, JobStatus, EmailProvider
+from app.models import FollowUpChannel
 
 
 # ============================================================================
@@ -303,3 +304,30 @@ class LeadFilter(BaseModel):
     email_confidence: Optional[EmailConfidence] = None
     has_email: Optional[bool] = None
     tags: Optional[List[str]] = None
+
+
+# ============================================================================
+# Follow-up Schemas
+# ============================================================================
+
+class ScheduleFollowUpsRequest(BaseModel):
+    """Schema to schedule follow-ups for a lead."""
+    status: str  # "CALL" or "NURTURE"
+    insight_summary: Optional[str] = None
+    observations: Optional[List[str]] = None
+    start_time: Optional[datetime] = None
+
+
+class FollowUpScheduleResponse(BaseModel):
+    """Schema for follow-up schedule response."""
+    id: int
+    lead_id: int
+    user_id: Optional[int]
+    status: str
+    scheduled_at: datetime
+    channel: FollowUpChannel
+    template: str
+    created_at: datetime
+
+    class Config:
+        from_attributes = True

@@ -2,7 +2,7 @@
 Leads router for CRUD operations on leads with CRM features.
 """
 
-from typing import Optional
+from typing import Optional, List
 from datetime import datetime, date
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from fastapi.responses import StreamingResponse
@@ -14,6 +14,7 @@ from app import crud, schemas, models
 from app.database import get_db
 from app.auth import get_current_user
 from app.utils.google_sheets import export_to_google_sheets
+from app.schemas import ScheduleFollowUpsRequest, FollowUpScheduleResponse
 
 router = APIRouter(prefix="/api/leads", tags=["Leads"])
 
@@ -657,3 +658,39 @@ def get_dashboard_stats(
         },
         "timestamp": datetime.utcnow().isoformat()
     }
+
+
+@router.post("/{lead_id}/schedule-followups", response_model=int)
+def schedule_followups(
+    lead_id: int,
+    request: ScheduleFollowUpsRequest,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user)
+):
+    """Schedule upcoming follow-ups for a lead (CALL or NURTURE)."""
+    lead = crud.get_lead(db, lead_id)
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    created = crud.create_followups_for_lead(
+        db=db,
+        lead_id=lead_id,
+        user_id=current_user.id,
+        status=request.status,
+        insight_summary=request.insight_summary,
+        observations=request.observations,
+        start_time=request.start_time,
+    )
+    return created
+
+
+@router.get("/{lead_id}/followups", response_model=List[FollowUpScheduleResponse])
+def list_followups(
+    lead_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user)
+):
+    """List upcoming follow-ups for a lead."""
+    items = db.query(models.FollowUpSchedule).filter(
+        models.FollowUpSchedule.lead_id == lead_id
+    ).order_by(models.FollowUpSchedule.scheduled_at.asc()).all()
+    return items

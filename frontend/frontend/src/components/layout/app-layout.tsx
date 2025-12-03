@@ -37,30 +37,22 @@ interface AppLayoutProps {
 export function AppLayout({ children, activeRoute }: AppLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [isChecking, setIsChecking] = useState(true);
   const router = useRouter();
-  const { user, logout, isAuthenticated, initialize } = useAuthStore();
+  const { user, logout, isAuthenticated, initialize, isInitialized } = useAuthStore();
 
   useEffect(() => {
-    // Initialize auth state on mount
-    initialize();
-  }, [initialize]);
-
-  useEffect(() => {
-    // Only redirect if not authenticated and initialization is complete
-    if (isChecking && !isAuthenticated) {
-      const timer = setTimeout(() => {
-        setIsChecking(false);
-        if (!isAuthenticated) {
-          router.replace('/login'); // Use replace to avoid history pollution
-        }
-      }, 500); // Small delay to allow hydration
-      
-      return () => clearTimeout(timer);
-    } else if (isAuthenticated) {
-      setIsChecking(false);
+    // Initialize auth state on mount only if not already initialized
+    if (!isInitialized) {
+      initialize();
     }
-  }, [isAuthenticated, isChecking, router]);
+  }, [initialize, isInitialized]);
+
+  useEffect(() => {
+    // Redirect to login only after initialization and if not authenticated
+    if (isInitialized && !isAuthenticated) {
+      router.replace('/login');
+    }
+  }, [isInitialized, isAuthenticated, router]);
 
   // Prevent back button from logging out
   useEffect(() => {
@@ -80,8 +72,8 @@ export function AppLayout({ children, activeRoute }: AppLayoutProps) {
     router.push('/login');
   };
 
-  // Show loading state while checking auth
-  if (isChecking || !isAuthenticated) {
+  // Show loading state while initializing or not authenticated
+  if (!isInitialized || !isAuthenticated) {
     return (
       <div className="flex h-screen items-center justify-center">
         <div className="text-center">

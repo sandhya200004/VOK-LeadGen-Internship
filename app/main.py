@@ -15,8 +15,6 @@ from config.config import settings
 from app.database import init_db, get_db
 from app.routers import auth, leads, users, scraper
 from app.middleware import RateLimitMiddleware, SecurityFirewallMiddleware, AnalyticsMiddleware
-from app.database import get_db, AnalyticsMiddleware
-from app.database import get_db
 
 # Lifespan context manager for startup/shutdown events
 @asynccontextmanager
